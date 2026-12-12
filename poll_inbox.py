@@ -75,8 +75,8 @@ def extract_urls(text: str) -> list[str]:
     return unique
 
 
-def queue_article(article: dict, queue_dir: Path) -> Path:
-    """Save a scraped article to the queue."""
+def queue_article(article: dict, queue_dir: Path) -> Path | None:
+    """Return the saved path, or None if the URL was already queued."""
     queue_dir.mkdir(parents=True, exist_ok=True)
 
     # Load or create the articles index
@@ -90,7 +90,7 @@ def queue_article(article: dict, queue_dir: Path) -> Path:
     existing_urls = {a["url"] for a in articles}
     if article["url"] in existing_urls:
         print(f"    Skipping duplicate: {article['url']}")
-        return queue_dir
+        return None
 
     # Save article content
     slug = re.sub(r"[^a-z0-9]+", "-", article["url"].split("//")[-1].lower())[:80].strip("-")
@@ -173,8 +173,8 @@ def poll_once(config: dict) -> int:
         for url in urls:
             try:
                 article = scrape_url(url)
-                queue_article(article, queue_dir)
-                new_count += 1
+                if queue_article(article, queue_dir) is not None:
+                    new_count += 1
                 scraped += 1
             except Exception as e:
                 print(f"    ✗ Failed to scrape {url}: {e}")
